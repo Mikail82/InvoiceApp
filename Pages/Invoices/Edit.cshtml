@@ -1,0 +1,240 @@
+﻿@page
+@model InvoiceApp.Pages.Invoices.EditModel
+@{
+    // sayfa basligini gelen moda gore seciyoruz
+    ViewData["Title"] = Model.Mode switch
+    {
+        InvoiceApp.Pages.Invoices.PageMode.Details => "Invoice Details",
+        InvoiceApp.Pages.Invoices.PageMode.Delete => "Delete Invoice",
+        _ => "Edit Invoice"
+    };
+}
+
+<h2 class="text-center mb-3">@ViewData["Title"]</h2>
+
+@if (!string.IsNullOrEmpty(Model.SuccessMessage))
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @Model.SuccessMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (Model.Mode == InvoiceApp.Pages.Invoices.PageMode.Delete)
+{
+    <div class="alert alert-danger text-center shadow-sm" role="alert">
+        <h4 class="alert-heading fw-bold">Kritik Uyarı!</h4>
+        <p class="mb-0">Bu faturayı silmek istediğine emin misin kanka? Bak geri dönüşü yok ona göre.</p>
+    </div>
+}
+
+<form method="post">
+    @* sayfa modu post edince ucmasin diye sakliyoruz *@
+    <input type="hidden" asp-for="Mode" />
+
+    <div class="row g-3 mb-3">
+        <div class="col-lg-6">
+            <div class="card h-100 shadow-sm border-0 bg-light">
+                <div class="card-header bg-white fw-bold text-primary"> Invoice Details </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <label class="col-sm-4 col-form-label">Invoice Id</label>
+                        <div class="col-sm-8">
+                            <input class="form-control-plaintext fw-bold" readonly value="@Model.Invoice.Id" />
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <label class="col-sm-4 col-form-label">Invoice Number</label>
+                        <div class="col-sm-8">
+                            <input asp-for="InvoiceDto.Number" class="form-control" readonly="@Model.IsReadOnly" />
+                            <span asp-validation-for="InvoiceDto.Number" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <label class="col-sm-4 col-form-label">Payment Status</label>
+                        <div class="col-sm-8">
+                            @if (Model.IsReadOnly)
+                            {
+                                <input asp-for="InvoiceDto.Status" class="form-control" readonly />
+                            }
+                            else
+                            {
+                                <select class="form-select" asp-for="InvoiceDto.Status">
+                                    <option value="Pending">Pending</option>
+                                    <option value="Paid">Paid</option>
+                                </select>
+                                <span asp-validation-for="InvoiceDto.Status" class="text-danger"></span>
+                            }
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <label class="col-sm-4 col-form-label">Issue Date</label>
+                        <div class="col-sm-8">
+                            <input type="date" asp-for="InvoiceDto.IssueDate" class="form-control" readonly="@Model.IsReadOnly" />
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <label class="col-sm-4 col-form-label">Due Date</label>
+                        <div class="col-sm-8">
+                            <input type="date" asp-for="InvoiceDto.DueDate" class="form-control" readonly="@Model.IsReadOnly" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card h-100 shadow-sm border-0 bg-light">
+                <div class="card-header bg-white fw-bold text-primary"> Client Details </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <label class="col-sm-4 col-form-label">Client Name</label>
+                        <div class="col-sm-8">
+                            <input asp-for="InvoiceDto.ClientName" class="form-control" readonly="@Model.IsReadOnly" />
+                            <span asp-validation-for="InvoiceDto.ClientName" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <label class="col-sm-4 col-form-label">Email</label>
+                        <div class="col-sm-8">
+                            <input asp-for="InvoiceDto.Email" class="form-control" readonly="@Model.IsReadOnly" />
+                            <span asp-validation-for="InvoiceDto.Email" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <label class="col-sm-4 col-form-label">Phone</label>
+                        <div class="col-sm-8">
+                            <input asp-for="InvoiceDto.Phone" class="form-control" readonly="@Model.IsReadOnly" />
+                            <span asp-validation-for="InvoiceDto.Phone" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <label class="col-sm-4 col-form-label">Address</label>
+                        <div class="col-sm-8">
+                            <textarea asp-for="InvoiceDto.Address" class="form-control" readonly="@Model.IsReadOnly" rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4 shadow-sm border-0 bg-light">
+        <div class="card-header bg-white fw-bold text-primary d-flex justify-content-between align-items-center">
+            <span>: : Services Details</span>
+            @* sadece duzenleme modundaysa yeni satir ekleyebilsin *@
+            @if (!Model.IsReadOnly)
+            {
+                <button type="button" class="btn btn-success btn-sm" onclick="addItem()">+ Yeni Satır Ekle</button>
+            }
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-bordered mb-0" id="itemsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>Service Name</th>
+                        <th style="width: 15%;">Quantity</th>
+                        <th style="width: 20%;">Unit Price ($)</th>
+                        <th style="width: 20%;">Total ($)</th>
+                        @if (!Model.IsReadOnly)
+                        {
+                            <th style="width: 10%;">Action</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.InvoiceDto.Items.Count; i++)
+                    {
+                        <tr>
+                            <td>
+                                <input asp-for="InvoiceDto.Items[i].Service" class="form-control form-control-sm" readonly="@Model.IsReadOnly" />
+                            </td>
+                            <td>
+                                <input asp-for="InvoiceDto.Items[i].Quantity" class="form-control form-control-sm quantity-input" oninput="updateRowTotal(this)" readonly="@Model.IsReadOnly" />
+                            </td>
+                            <td>
+                                <input asp-for="InvoiceDto.Items[i].UnitPrice" class="form-control form-control-sm price-input" oninput="updateRowTotal(this)" readonly="@Model.IsReadOnly" />
+                            </td>
+                            <td>
+                                <input class="form-control form-control-sm row-total bg-white" disabled value="0.00" />
+                            </td>
+                            @if (!Model.IsReadOnly)
+                            {
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-danger btn-sm w-100" onclick="removeItem(button)">Sil</button>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        @* hangi butona basarsa arkadaki o ozel post metodu tetiklenecek *@
+        @if (Model.Mode == InvoiceApp.Pages.Invoices.PageMode.Edit)
+        {
+            <button type="submit" asp-page-handler="Edit" asp-route-id="@Model.Invoice.Id" class="btn btn-success px-4"> Save Changes </button>
+        }
+        else if (Model.Mode == InvoiceApp.Pages.Invoices.PageMode.Delete)
+        {
+            <button type="submit" asp-page-handler="Delete" asp-route-id="@Model.Invoice.Id" class="btn btn-danger px-4"> Confirm Delete </button>
+        }
+        
+        <a class="btn btn-outline-secondary px-4" asp-page="/Invoices/Index" role="button"> Back to List </a>
+    </div>
+</form>
+
+<script>
+    // miktar ve fiyati carpan yer
+    function updateRowTotal(element) {
+        let row = element.closest("tr");
+        let qty = parseFloat(row.querySelector(".quantity-input").value) || 0;
+        let priceStr = row.querySelector(".price-input").value;
+        let price = parseFloat(priceStr.replace(",", ".")) || 0;
+        
+        let total = qty * price;
+        row.querySelector(".row-total").value = total.toFixed(2);
+    }
+
+    // js ile dinamik dugmeye basinca alta satir fırlatan fonksiyon
+    function addItem() {
+        let tbody = document.querySelector("#itemsTable tbody");
+        let index = tbody.querySelectorAll("tr").length;
+        
+        let newRow = `
+            <tr>
+                <td><input name="InvoiceDto.Items[${index}].Service" class="form-control form-control-sm" /></td>
+                <td><input name="InvoiceDto.Items[${index}].Quantity" class="form-control form-control-sm quantity-input" oninput="updateRowTotal(this)" value="1" /></td>
+                <td><input name="InvoiceDto.Items[${index}].UnitPrice" class="form-control form-control-sm price-input" oninput="updateRowTotal(this)" value="0" /></td>
+                <td><input class="form-control form-control-sm row-total bg-white" disabled value="0.00" /></td>
+                <td class="text-center"><button type="button" class="btn btn-danger btn-sm w-100" onclick="removeItem(this)">Sil</button></td>
+            </tr>
+        `;
+        tbody.insertAdjacentHTML('beforeend', newRow);
+    }
+
+    // aradan satir silinirse indexleri siraya dizen fonksiyon
+    function removeItem(button) {
+        let tbody = document.querySelector("#itemsTable tbody");
+        if (tbody.querySelectorAll("tr").length <= 1) {
+            alert("Faturada en az 1 kalem ürün olmak zorundadır!");
+            return;
+        }
+
+        button.closest("tr").remove();
+        
+        let rows = tbody.querySelectorAll("tr");
+        rows.forEach((row, newIndex) => {
+            row.querySelector("td:nth-child(1) input").name = `InvoiceDto.Items[${newIndex}].Service`;
+            row.querySelector("td:nth-child(2) input").name = `InvoiceDto.Items[${newIndex}].Quantity`;
+            row.querySelector("td:nth-child(3) input").name = `InvoiceDto.Items[${newIndex}].UnitPrice`;
+        });
+    }
+
+    // sayfa acilir acilmaz eski datalarin toplam fiyati hesaplansin diye dongu
+    document.addEventListener("DOMContentLoaded", () => {
+        document.querySelectorAll(".quantity-input").forEach(el => updateRowTotal(el));
+    });
+</script>
